@@ -1,0 +1,3490 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BASKETBALL ARENA — 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :root {
+    --bg: #050505;
+    --surface: rgba(14, 14, 14, 0.88);
+    --surface-solid: #111111;
+    --border: rgba(255, 255, 255, 0.14);
+    --border-strong: rgba(255, 255, 255, 0.35);
+    --text: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.58);
+    --accent: #ffffff;
+    --accent-ink: #000000;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  #canvas-container canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* Overlay Base */
+  .screen {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    overflow-y: auto;
+  }
+
+  .screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Main Menu */
+  #menu-screen {
+    background: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.08) 0%, rgba(5, 5, 5, 0.72) 55%, rgba(0, 0, 0, 0.92) 100%);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    justify-content: space-between;
+    padding: clamp(18px, 3.5vh, 36px) clamp(16px, 3vw, 40px);
+  }
+
+  .menu-topbar {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .badge-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.55);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px #fff;
+    animation: pulse 1.8s infinite ease-in-out;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(15, 15, 15, 0.72);
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+
+  .icon-btn:active {
+    transform: translateY(0);
+  }
+
+  .menu-center {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(18px, 3vh, 30px);
+    margin: auto 0;
+  }
+
+  .logo-block {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.65);
+    box-shadow: 0 0 36px rgba(255, 255, 255, 0.18);
+  }
+
+  .logo-title {
+    font-size: clamp(34px, 6.2vw, 68px);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 0.94;
+    text-transform: uppercase;
+    text-shadow: 0 12px 38px rgba(0, 0, 0, 0.85);
+  }
+
+  .logo-title span {
+    display: inline-block;
+    background: linear-gradient(180deg, #ffffff 0%, #a3a3a3 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-sub {
+    font-size: clamp(12px, 1.5vw, 15px);
+    color: var(--text-muted);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  /* Mode Cards */
+  .modes-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .mode-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    padding: 20px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, rgba(24, 24, 24, 0.84) 0%, rgba(10, 10, 10, 0.9) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #fff;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .mode-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+
+  .mode-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.25);
+  }
+
+  .mode-card:hover::after {
+    opacity: 1;
+  }
+
+  .mode-card:active {
+    transform: translateY(-2px);
+  }
+
+  .mode-index {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mode-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .dot-w {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .dot-b {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: 1.5px solid #fff;
+    background: transparent;
+  }
+
+  .mode-title {
+    font-size: clamp(24px, 2.8vw, 34px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .mode-desc {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.45;
+    margin-bottom: 18px;
+  }
+
+  .mode-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .mode-arrow {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fff;
+    color: #000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+  }
+
+  .mode-card:hover .mode-arrow {
+    transform: translateX(3px);
+  }
+
+  .menu-bottom {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .quick-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.48);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  /* Modal / Settings / Pause / Game Over */
+  .modal-backdrop {
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .modal-panel {
+    width: 100%;
+    max-width: 480px;
+    background: #0d0d0d;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    padding: 26px;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+  }
+
+  .modal-title {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  .setting-group {
+    margin-bottom: 18px;
+  }
+
+  .setting-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .seg-row.cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .seg-row.cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .seg-btn {
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.78);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+
+  .seg-btn:hover {
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+  }
+
+  .seg-btn.active {
+    background: #fff;
+    color: #000;
+    border-color: #fff;
+  }
+
+  .primary-btn {
+    width: 100%;
+    padding: 13px 18px;
+    border-radius: 12px;
+    border: 1px solid #fff;
+    background: #fff;
+    color: #000;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .primary-btn:hover {
+    background: #e5e5e5;
+    transform: translateY(-1px);
+  }
+
+  .secondary-btn {
+    width: 100%;
+    padding: 13px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .secondary-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .btn-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Controls grid inside modal */
+  .controls-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .ctrl-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .keycap {
+    min-width: 34px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 7px;
+    background: #fff;
+    color: #000;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .ctrl-text {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 600;
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 16px;
+  }
+
+  #hud.hidden {
+    display: none;
+  }
+
+  .hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .hud-spacer {
+    width: 90px;
+    flex-shrink: 0;
+  }
+
+  .scoreboard {
+    display: inline-flex;
+    align-items: stretch;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(8, 8, 8, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow: hidden;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+    margin: 0 auto;
+  }
+
+  .sb-team {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    min-width: 104px;
+  }
+
+  .sb-team.white {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .sb-team.black {
+    background: #0e0e0e;
+    color: #ffffff;
+    justify-content: flex-end;
+  }
+
+  .sb-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.78;
+  }
+
+  .sb-score {
+    font-size: 26px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .sb-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 14px;
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
+    border-right: 1px solid rgba(255, 255, 255, 0.15);
+    min-width: 82px;
+  }
+
+  .sb-time {
+    font-size: 18px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+    line-height: 1.05;
+  }
+
+  .sb-mode {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.55);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .hud-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    flex-shrink: 0;
+  }
+
+  .hud-icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(10, 10, 10, 0.78);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: all 0.15s ease;
+  }
+
+  .hud-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: #fff;
+  }
+
+  /* Toast Banner */
+  #event-toast {
+    position: fixed;
+    top: 86px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 15;
+    padding: 8px 20px;
+    border-radius: 999px;
+    background: #fff;
+    color: #000;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+  }
+
+  #event-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Shot Meter & Stamina */
+  .hud-bottom-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  #shot-meter-wrap {
+    width: 190px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+
+  #shot-meter-wrap.active {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .meter-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 4px;
+    text-shadow: 0 2px 8px #000;
+  }
+
+  .shot-bar {
+    position: relative;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    overflow: hidden;
+  }
+
+  .shot-sweet {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 68%;
+    width: 18%;
+    background: rgba(255, 255, 255, 0.35);
+    border-left: 1px solid #fff;
+    border-right: 1px solid #fff;
+  }
+
+  .shot-fill {
+    height: 100%;
+    width: 0%;
+    background: #ffffff;
+    border-radius: 999px;
+  }
+
+  .stamina-bar {
+    width: 130px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+  }
+
+  .stamina-fill {
+    height: 100%;
+    width: 100%;
+    background: #ffffff;
+    transition: width 0.08s linear;
+  }
+
+  .hud-hint {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.65);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Touch Controls */
+  #touch-controls {
+    position: fixed;
+    inset: 0;
+    z-index: 14;
+    pointer-events: none;
+    display: none;
+  }
+
+  #touch-controls.active {
+    display: block;
+  }
+
+  #joystick-zone {
+    position: absolute;
+    left: 22px;
+    bottom: 24px;
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    background: rgba(10, 10, 10, 0.42);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    pointer-events: auto;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #joystick-knob {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    transform: translate(0, 0);
+    pointer-events: none;
+  }
+
+  .touch-buttons {
+    position: absolute;
+    right: 20px;
+    bottom: 22px;
+    display: grid;
+    grid-template-columns: repeat(2, 66px);
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .t-btn {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    background: rgba(12, 12, 12, 0.62);
+    color: #fff;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .t-btn.shoot {
+    background: rgba(255, 255, 255, 0.94);
+    color: #000;
+    border-color: #fff;
+  }
+
+  .t-btn.pressed {
+    transform: scale(0.92);
+    background: #fff;
+    color: #000;
+  }
+
+  /* Game Over Stats */
+  .winner-banner {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .winner-sub {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .winner-title {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+
+  .final-score-box {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .fs-team {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .fs-num {
+    font-size: 38px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .stat-cell {
+    padding: 10px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.02);
+    text-align: center;
+  }
+
+  .stat-val {
+    font-size: 20px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Responsive */
+  @media (max-width: 920px) {
+    .modes-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .hud-spacer {
+      display: none;
+    }
+    .scoreboard {
+      margin: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .modes-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .mode-card {
+      padding: 14px;
+    }
+    .mode-title {
+      font-size: 22px;
+    }
+    .mode-desc {
+      font-size: 11px;
+      margin-bottom: 12px;
+    }
+    .sb-team {
+      min-width: 72px;
+      padding: 7px 10px;
+      gap: 6px;
+    }
+    .sb-score {
+      font-size: 21px;
+    }
+    .sb-clock {
+      min-width: 66px;
+      padding: 5px 8px;
+    }
+    .sb-time {
+      font-size: 15px;
+    }
+    .controls-list {
+      grid-template-columns: 1fr;
+    }
+    .hud-hint {
+      display: none;
+    }
+    #joystick-zone {
+      width: 110px;
+      height: 110px;
+      left: 14px;
+      bottom: 16px;
+    }
+    .touch-buttons {
+      right: 14px;
+      bottom: 16px;
+      grid-template-columns: repeat(2, 58px);
+      gap: 8px;
+    }
+    .t-btn {
+      width: 58px;
+      height: 58px;
+      font-size: 9.5px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<!-- EVENT TOAST -->
+<div id="event-toast">SWISH! +2</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-spacer"></div>
+    <div class="scoreboard">
+      <div class="sb-team white">
+        <span class="sb-label" id="hud-white-label">OQ</span>
+        <span class="sb-score" id="hud-score-white">0</span>
+      </div>
+      <div class="sb-clock">
+        <span class="sb-time" id="hud-timer">02:00</span>
+        <span class="sb-mode" id="hud-mode-badge">1 VS 1 · 24</span>
+      </div>
+      <div class="sb-team black">
+        <span class="sb-score" id="hud-score-black">0</span>
+        <span class="sb-label" id="hud-black-label">QORA</span>
+      </div>
+    </div>
+    <div class="hud-controls">
+      <button class="hud-icon-btn" id="hud-sound-btn" title="Ovoz" aria-label="Sound">
+        <svg id="hud-sound-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+      </button>
+      <button class="hud-icon-btn" id="hud-pause-btn" title="Pauza" aria-label="Pause">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="5" x2="8" y2="19"></line><line x1="16" y1="5" x2="16" y2="19"></line></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="hud-bottom-center">
+    <div id="shot-meter-wrap">
+      <div class="meter-label" id="shot-meter-label">OTISH KUCHI</div>
+      <div class="shot-bar">
+        <div class="shot-sweet"></div>
+        <div class="shot-fill" id="shot-fill"></div>
+      </div>
+    </div>
+    <div class="stamina-bar"><div class="stamina-fill" id="stamina-fill"></div></div>
+    <div class="hud-hint" id="hud-hint">WASD · SPACE · E (Otish) · Q (Pas) · SHIFT</div>
+  </div>
+</div>
+
+<!-- TOUCH CONTROLS -->
+<div id="touch-controls">
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+  <div class="touch-buttons">
+    <button class="t-btn" id="t-pass">PAS</button>
+    <button class="t-btn shoot" id="t-shoot">OTISH</button>
+    <button class="t-btn" id="t-sprint">TEZ</button>
+    <button class="t-btn" id="t-jump">SAKR</button>
+  </div>
+</div>
+
+<!-- MAIN MENU -->
+<div id="menu-screen" class="screen">
+  <div class="menu-topbar">
+    <div class="badge-live"><span class="badge-dot"></span><span id="txt-live-badge">3D ARENA LIVE</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-lang-quick">🇺🇿 O‘Z</button>
+      <button class="icon-btn" id="btn-controls-open">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M6 12h4m-2-2v4m7-1h.01M18 11h.01"></path></svg>
+        <span id="txt-btn-controls">Boshqaruv</span>
+      </button>
+      <button class="icon-btn" id="btn-settings-open">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span id="txt-btn-settings">Sozlamalar</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="menu-center">
+    <div class="logo-block">
+      <div class="logo-mark">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M4.93 4.93l14.14 14.14"></path>
+          <path d="M19.07 4.93L4.93 19.07"></path>
+          <path d="M2 12h20"></path>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10"></path>
+        </svg>
+      </div>
+      <h1 class="logo-title"><span>BASKETBALL ARENA</span></h1>
+      <p class="logo-sub" id="txt-subtitle">3D PROFESSIONAL BASKETBOL SIMULYATORI</p>
+    </div>
+
+    <div class="modes-grid">
+      <button class="mode-card" data-mode="1">
+        <div>
+          <div class="mode-index"><span id="txt-m1-idx">1-REJIM</span><span class="mode-dots"><span class="dot-w"></span><span class="dot-b"></span></span></div>
+          <div class="mode-title">1 VS 1</div>
+          <div class="mode-desc" id="txt-m1-desc">2 ta o‘yinchi. Yakkama-yakka tezkor duel.</div>
+        </div>
+        <div class="mode-footer">
+          <span id="txt-play-1">O‘ynash</span>
+          <span class="mode-arrow">→</span>
+        </div>
+      </button>
+
+      <button class="mode-card" data-mode="2">
+        <div>
+          <div class="mode-index"><span id="txt-m2-idx">2-REJIM</span><span class="mode-dots"><span class="dot-w"></span><span class="dot-w"></span><span class="dot-b"></span><span class="dot-b"></span></span></div>
+          <div class="mode-title">2 VS 2</div>
+          <div class="mode-desc" id="txt-m2-desc">4 ta o‘yinchi. Jamoaviy hujum va aniq pas.</div>
+        </div>
+        <div class="mode-footer">
+          <span id="txt-play-2">O‘ynash</span>
+          <span class="mode-arrow">→</span>
+        </div>
+      </button>
+
+      <button class="mode-card" data-mode="3">
+        <div>
+          <div class="mode-index"><span id="txt-m3-idx">3-REJIM</span><span class="mode-dots"><span class="dot-w"></span><span class="dot-w"></span><span class="dot-w"></span><span class="dot-b"></span><span class="dot-b"></span><span class="dot-b"></span></span></div>
+          <div class="mode-title">3 VS 3</div>
+          <div class="mode-desc" id="txt-m3-desc">6 ta o‘yinchi. Klassik ko‘cha basketboli.</div>
+        </div>
+        <div class="mode-footer">
+          <span id="txt-play-3">O‘ynash</span>
+          <span class="mode-arrow">→</span>
+        </div>
+      </button>
+
+      <button class="mode-card" data-mode="4">
+        <div>
+          <div class="mode-index"><span id="txt-m4-idx">4-REJIM</span><span class="mode-dots"><span class="dot-w"></span><span class="dot-w"></span><span class="dot-w"></span><span class="dot-w"></span><span class="dot-b"></span><span class="dot-b"></span><span class="dot-b"></span><span class="dot-b"></span></span></div>
+          <div class="mode-title">4 VS 4</div>
+          <div class="mode-desc" id="txt-m4-desc">8 ta o‘yinchi. Katta arena, to‘liq jamoaviy o‘yin.</div>
+        </div>
+        <div class="mode-footer">
+          <span id="txt-play-4">O‘ynash</span>
+          <span class="mode-arrow">→</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <div class="menu-bottom">
+    <div class="quick-meta">
+      <div class="meta-pill" id="pill-diff">AI: O‘rta</div>
+      <div class="meta-pill" id="pill-time">Vaqt: 02:00</div>
+      <div class="meta-pill" id="pill-team">OQ vs QORA</div>
+    </div>
+    <span id="txt-footer-note">PC va Mobil qurilmalar uchun optimallashtirilgan</span>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-screen" class="screen modal-backdrop hidden">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2 class="modal-title" id="txt-settings-title">Sozlamalar</h2>
+      <button class="hud-icon-btn" id="btn-settings-close" aria-label="Close">✕</button>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label" id="txt-set-lang">Til</span>
+      <div class="seg-row">
+        <button class="seg-btn" data-lang="uz">🇺🇿 O‘zbek</button>
+        <button class="seg-btn" data-lang="ru">🇷🇺 Русский</button>
+        <button class="seg-btn" data-lang="en">🇬🇧 English</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label" id="txt-set-diff">AI Qiyinlik darajasi</span>
+      <div class="seg-row">
+        <button class="seg-btn" data-diff="easy" id="btn-diff-easy">Oson</button>
+        <button class="seg-btn" data-diff="medium" id="btn-diff-medium">O‘rta</button>
+        <button class="seg-btn" data-diff="hard" id="btn-diff-hard">Qiyin</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label" id="txt-set-dur">O‘yin vaqti</span>
+      <div class="seg-row cols-4">
+        <button class="seg-btn" data-dur="60">1:00</button>
+        <button class="seg-btn" data-dur="120">2:00</button>
+        <button class="seg-btn" data-dur="180">3:00</button>
+        <button class="seg-btn" data-dur="300">5:00</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label" id="txt-set-sound">Ovoz effektlari</span>
+      <div class="seg-row cols-2">
+        <button class="seg-btn" data-sound="on" id="btn-sound-on">Yoqilgan</button>
+        <button class="seg-btn" data-sound="off" id="btn-sound-off">O‘chirilgan</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label" id="txt-set-touch">Mobil boshqaruv</span>
+      <div class="seg-row">
+        <button class="seg-btn" data-touch="auto" id="btn-touch-auto">Avto</button>
+        <button class="seg-btn" data-touch="on" id="btn-touch-on">Ko‘rsatish</button>
+        <button class="seg-btn" data-touch="off" id="btn-touch-off">Yashirish</button>
+      </div>
+    </div>
+
+    <button class="primary-btn" id="btn-settings-done">Saqlash</button>
+  </div>
+</div>
+
+<!-- CONTROLS MODAL -->
+<div id="controls-screen" class="screen modal-backdrop hidden">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2 class="modal-title" id="txt-controls-title">Boshqaruv</h2>
+      <button class="hud-icon-btn" id="btn-controls-close" aria-label="Close">✕</button>
+    </div>
+
+    <div class="controls-list">
+      <div class="ctrl-item"><span class="keycap">WASD</span><span class="ctrl-text" id="txt-ctrl-move">Harakatlanish</span></div>
+      <div class="ctrl-item"><span class="keycap">SPACE</span><span class="ctrl-text" id="txt-ctrl-jump">Sakrash / Blok</span></div>
+      <div class="ctrl-item"><span class="keycap">E</span><span class="ctrl-text" id="txt-ctrl-shoot">Otish (ushlab turing)</span></div>
+      <div class="ctrl-item"><span class="keycap">Q</span><span class="ctrl-text" id="txt-ctrl-pass">Pas / O‘yinchi almash</span></div>
+      <div class="ctrl-item"><span class="keycap">SHIFT</span><span class="ctrl-text" id="txt-ctrl-sprint">Tez yugurish</span></div>
+      <div class="ctrl-item"><span class="keycap">MOUSE</span><span class="ctrl-text" id="txt-ctrl-cam">Kamera burchagi</span></div>
+    </div>
+
+    <button class="primary-btn" id="btn-controls-ok">Tushunarli</button>
+  </div>
+</div>
+
+<!-- PAUSE MODAL -->
+<div id="pause-screen" class="screen modal-backdrop hidden">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2 class="modal-title" id="txt-pause-title">Pauza</h2>
+      <button class="hud-icon-btn" id="btn-pause-x" aria-label="Close">✕</button>
+    </div>
+    <div class="btn-stack">
+      <button class="primary-btn" id="btn-resume">Davom etish</button>
+      <button class="secondary-btn" id="btn-restart-pause">Qayta boshlash</button>
+      <button class="secondary-btn" id="btn-settings-pause">Sozlamalar</button>
+      <button class="secondary-btn" id="btn-menu-pause">Bosh menyu</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER MODAL -->
+<div id="gameover-screen" class="screen modal-backdrop hidden">
+  <div class="modal-panel">
+    <div class="winner-banner">
+      <div class="winner-sub" id="txt-final-sub">O‘YIN YAKUNLANDI</div>
+      <div class="winner-title" id="txt-winner">OQ JAMOA G‘OLIB!</div>
+    </div>
+
+    <div class="final-score-box">
+      <div>
+        <div class="fs-team" id="txt-go-white">OQ</div>
+        <div class="fs-num" id="go-score-white">0</div>
+      </div>
+      <div style="font-weight:900;color:rgba(255,255,255,0.35);">VS</div>
+      <div>
+        <div class="fs-team" id="txt-go-black">QORA</div>
+        <div class="fs-num" id="go-score-black">0</div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-cell"><div class="stat-val" id="stat-pts">0</div><div class="stat-lbl" id="txt-st-pts">Ochko</div></div>
+      <div class="stat-cell"><div class="stat-val" id="stat-ast">0</div><div class="stat-lbl" id="txt-st-ast">Pas</div></div>
+      <div class="stat-cell"><div class="stat-val" id="stat-reb">0</div><div class="stat-lbl" id="txt-st-reb">Rebound</div></div>
+      <div class="stat-cell"><div class="stat-val" id="stat-stl">0</div><div class="stat-lbl" id="txt-st-stl">O‘g‘irlash</div></div>
+    </div>
+
+    <div class="btn-stack">
+      <button class="primary-btn" id="btn-play-again">Qayta boshlash</button>
+      <button class="secondary-btn" id="btn-menu-go">Bosh menyu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. I18N (UZ / RU / EN)
+  ========================================================= */
+  const I18N = {
+    uz: {
+      flag: '🇺🇿 O‘Z',
+      liveBadge: '3D ARENA LIVE',
+      btnControls: 'Boshqaruv',
+      btnSettings: 'Sozlamalar',
+      subtitle: '3D PROFESSIONAL BASKETBOL SIMULYATORI',
+      m1Idx: '1-REJIM', m1Desc: '2 ta o‘yinchi. Yakkama-yakka tezkor duel.',
+      m2Idx: '2-REJIM', m2Desc: '4 ta o‘yinchi. Jamoaviy hujum va aniq pas.',
+      m3Idx: '3-REJIM', m3Desc: '6 ta o‘yinchi. Klassik ko‘cha basketboli.',
+      m4Idx: '4-REJIM', m4Desc: '8 ta o‘yinchi. Katta arena, to‘liq jamoaviy o‘yin.',
+      play: 'O‘ynash',
+      footerNote: 'PC va Mobil qurilmalar uchun optimallashtirilgan',
+      settingsTitle: 'Sozlamalar',
+      setLang: 'Til',
+      setDiff: 'AI Qiyinlik darajasi',
+      easy: 'Oson', medium: 'O‘rta', hard: 'Qiyin',
+      setDur: 'O‘yin vaqti',
+      setSound: 'Ovoz effektlari',
+      on: 'Yoqilgan', off: 'O‘chirilgan',
+      setTouch: 'Mobil boshqaruv',
+      auto: 'Avto', show: 'Ko‘rsatish', hide: 'Yashirish',
+      save: 'Saqlash',
+      controlsTitle: 'Boshqaruv',
+      ctrlMove: 'Harakatlanish',
+      ctrlJump: 'Sakrash / Blok',
+      ctrlShoot: 'Otish (ushlab turing)',
+      ctrlPass: 'Pas / O‘yinchi almash',
+      ctrlSprint: 'Tez yugurish',
+      ctrlCam: 'Kamera burchagi',
+      gotIt: 'Tushunarli',
+      pauseTitle: 'Pauza',
+      resume: 'Davom etish',
+      restart: 'Qayta boshlash',
+      mainMenu: 'Bosh menyu',
+      finalSub: 'O‘YIN YAKUNLANDI',
+      whiteWin: 'OQ JAMOA G‘OLIB!',
+      blackWin: 'QORA JAMOA G‘OLIB!',
+      draw: 'DURANG!',
+      white: 'OQ', black: 'QORA',
+      stPts: 'Ochko', stAst: 'Pas', stReb: 'Rebound', stStl: 'Tortish',
+      shotMeter: 'OTISH KUCHI',
+      hint: 'WASD · SPACE · E (Otish) · Q (Pas) · SHIFT · Sichqoncha (Kamera)',
+      tPass: 'PAS', tShoot: 'OTISH', tSprint: 'TEZ', tJump: 'SAKR',
+      diffPrefix: 'AI',
+      timePrefix: 'Vaqt',
+      toastTip: 'O‘YIN BOSHLANDI!',
+      toastSwish: 'SOF SAVAT!',
+      toastScore: 'SAVAT!',
+      toastThree: 'UCH OCHKOLIK!',
+      toastPass: 'PAS!',
+      toastSteal: 'TO‘P TORTILDI!',
+      toastBlock: 'BLOK!',
+      toastRebound: 'REBOUND!',
+      toastMiss: 'NOANIQ!',
+      toastShotClock: 'VAQT TUGADI!'
+    },
+    ru: {
+      flag: '🇷🇺 RU',
+      liveBadge: '3D АРЕНА LIVE',
+      btnControls: 'Управление',
+      btnSettings: 'Настройки',
+      subtitle: '3D ПРОФЕССИОНАЛЬНЫЙ БАСКЕТБОЛЬНЫЙ СИМУЛЯТОР',
+      m1Idx: 'РЕЖИМ 1', m1Desc: '2 игрока. Быстрая дуэль один на один.',
+      m2Idx: 'РЕЖИМ 2', m2Desc: '4 игрока. Командная игра и точные пасы.',
+      m3Idx: 'РЕЖИМ 3', m3Desc: '6 игроков. Классический стритбол.',
+      m4Idx: 'РЕЖИМ 4', m4Desc: '8 игроков. Большая арена, полная команда.',
+      play: 'Играть',
+      footerNote: 'Оптимизировано для ПК и смартфонов',
+      settingsTitle: 'Настройки',
+      setLang: 'Язык',
+      setDiff: 'Сложность ИИ',
+      easy: 'Легко', medium: 'Средне', hard: 'Сложно',
+      setDur: 'Время матча',
+      setSound: 'Звуковые эффекты',
+      on: 'Вкл', off: 'Выкл',
+      setTouch: 'Мобильное управление',
+      auto: 'Авто', show: 'Показать', hide: 'Скрыть',
+      save: 'Сохранить',
+      controlsTitle: 'Управление',
+      ctrlMove: 'Движение',
+      ctrlJump: 'Прыжок / Блок',
+      ctrlShoot: 'Бросок (удерживать)',
+      ctrlPass: 'Пас / Смена игрока',
+      ctrlSprint: 'Рывок',
+      ctrlCam: 'Обзор камерой',
+      gotIt: 'Понятно',
+      pauseTitle: 'Пауза',
+      resume: 'Продолжить',
+      restart: 'Начать заново',
+      mainMenu: 'Главное меню',
+      finalSub: 'МАТЧ ОКОНЧЕН',
+      whiteWin: 'ПОБЕДА БЕЛЫХ!',
+      blackWin: 'ПОБЕДА ЧЁРНЫХ!',
+      draw: 'НИЧЬЯ!',
+      white: 'БЕЛЫЕ', black: 'ЧЁРНЫЕ',
+      stPts: 'Очки', stAst: 'Пасы', stReb: 'Подборы', stStl: 'Перехв.',
+      shotMeter: 'СИЛА БРОСКА',
+      hint: 'WASD · SPACE · E (Бросок) · Q (Пас) · SHIFT · Мышь (Камера)',
+      tPass: 'ПАС', tShoot: 'БРОС', tSprint: 'РЫВ', tJump: 'ПРЫЖ',
+      diffPrefix: 'ИИ',
+      timePrefix: 'Время',
+      toastTip: 'МАТЧ НАЧАЛСЯ!',
+      toastSwish: 'ЧИСТЫЙ!',
+      toastScore: 'ГОЛ!',
+      toastThree: 'ТРЁХОЧКОВЫЙ!',
+      toastPass: 'ПАС!',
+      toastSteal: 'ПЕРЕХВАТ!',
+      toastBlock: 'БЛОК!',
+      toastRebound: 'ПОДБОР!',
+      toastMiss: 'МИМО!',
+      toastShotClock: '24 СЕКУНДЫ!'
+    },
+    en: {
+      flag: '🇬🇧 EN',
+      liveBadge: '3D ARENA LIVE',
+      btnControls: 'Controls',
+      btnSettings: 'Settings',
+      subtitle: '3D PROFESSIONAL BASKETBALL SIMULATOR',
+      m1Idx: 'MODE 1', m1Desc: '2 players. Fast-paced one-on-one duel.',
+      m2Idx: 'MODE 2', m2Desc: '4 players. Team offense and crisp passing.',
+      m3Idx: 'MODE 3', m3Desc: '6 players. Classic streetball action.',
+      m4Idx: 'MODE 4', m4Desc: '8 players. Full-size arena, full team play.',
+      play: 'Play',
+      footerNote: 'Optimized for Desktop and Mobile',
+      settingsTitle: 'Settings',
+      setLang: 'Language',
+      setDiff: 'AI Difficulty',
+      easy: 'Easy', medium: 'Medium', hard: 'Hard',
+      setDur: 'Match Duration',
+      setSound: 'Sound Effects',
+      on: 'On', off: 'Off',
+      setTouch: 'Touch Controls',
+      auto: 'Auto', show: 'Show', hide: 'Hide',
+      save: 'Save',
+      controlsTitle: 'Controls',
+      ctrlMove: 'Movement',
+      ctrlJump: 'Jump / Block',
+      ctrlShoot: 'Shoot (hold to charge)',
+      ctrlPass: 'Pass / Switch Player',
+      ctrlSprint: 'Sprint',
+      ctrlCam: 'Camera Angle',
+      gotIt: 'Got It',
+      pauseTitle: 'Paused',
+      resume: 'Resume',
+      restart: 'Restart Match',
+      mainMenu: 'Main Menu',
+      finalSub: 'FINAL BUZZER',
+      whiteWin: 'WHITE TEAM WINS!',
+      blackWin: 'BLACK TEAM WINS!',
+      draw: 'DRAW GAME!',
+      white: 'WHITE', black: 'BLACK',
+      stPts: 'Points', stAst: 'Assists', stReb: 'Rebounds', stStl: 'Steals',
+      shotMeter: 'SHOT POWER',
+      hint: 'WASD · SPACE · E (Shoot) · Q (Pass) · SHIFT · Mouse (Camera)',
+      tPass: 'PASS', tShoot: 'SHOOT', tSprint: 'RUN', tJump: 'JUMP',
+      diffPrefix: 'AI',
+      timePrefix: 'Time',
+      toastTip: 'TIP-OFF!',
+      toastSwish: 'SWISH!',
+      toastScore: 'BUCKET!',
+      toastThree: 'THREE-POINTER!',
+      toastPass: 'PASS!',
+      toastSteal: 'STEAL!',
+      toastBlock: 'BLOCK!',
+      toastRebound: 'REBOUND!',
+      toastMiss: 'MISS!',
+      toastShotClock: 'SHOT CLOCK!'
+    }
+  };
+
+  /* =========================================================
+     2. PERSISTENT SETTINGS
+  ========================================================= */
+  const defaultSettings = {
+    lang: 'uz',
+    difficulty: 'medium',
+    duration: 120,
+    sound: true,
+    touchMode: 'auto'
+  };
+
+  let settings = { ...defaultSettings };
+  try {
+    const saved = localStorage.getItem('bb_arena_settings_v1');
+    if (saved) settings = { ...defaultSettings, ...JSON.parse(saved) };
+  } catch (e) {}
+
+  function saveSettings() {
+    try {
+      localStorage.setItem('bb_arena_settings_v1', JSON.stringify(settings));
+    } catch (e) {}
+  }
+
+  function t(key) {
+    return (I18N[settings.lang] || I18N.uz)[key] || key;
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  /* =========================================================
+     3. SYNTHESIZED SOUND (WEB AUDIO API)
+  ========================================================= */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!settings.sound) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSound(type) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    try {
+      if (type === 'bounce') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.09);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.12);
+      } else if (type === 'pass') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.1);
+      } else if (type === 'rim') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.12);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.15);
+      } else if (type === 'swish') {
+        const bufSize = Math.floor(ctx.sampleRate * 0.24);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2200, now);
+        filter.frequency.exponentialRampToValueAtTime(900, now + 0.24);
+        filter.Q.value = 1.4;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        src.start(now);
+      } else if (type === 'score') {
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.06);
+          gain.gain.setValueAtTime(0.11, now + i * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.38);
+        });
+      } else if (type === 'whistle') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2600, now);
+        osc.frequency.setValueAtTime(2480, now + 0.07);
+        osc.frequency.setValueAtTime(2620, now + 0.14);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.3);
+      } else if (type === 'buzzer') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(115, now);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.9);
+      }
+    } catch (e) {}
+  }
+
+  /* =========================================================
+     4. UI TRANSLATION & MODAL SYNC
+  ========================================================= */
+  function updateSoundIcon() {
+    const icon = document.getElementById('hud-sound-icon');
+    if (settings.sound) {
+      icon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+    } else {
+      icon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+    }
+  }
+
+  function applyTranslations() {
+    document.documentElement.lang = settings.lang;
+    document.getElementById('btn-lang-quick').textContent = t('flag');
+    document.getElementById('txt-live-badge').textContent = t('liveBadge');
+    document.getElementById('txt-btn-controls').textContent = t('btnControls');
+    document.getElementById('txt-btn-settings').textContent = t('btnSettings');
+    document.getElementById('txt-subtitle').textContent = t('subtitle');
+
+    document.getElementById('txt-m1-idx').textContent = t('m1Idx');
+    document.getElementById('txt-m1-desc').textContent = t('m1Desc');
+    document.getElementById('txt-m2-idx').textContent = t('m2Idx');
+    document.getElementById('txt-m2-desc').textContent = t('m2Desc');
+    document.getElementById('txt-m3-idx').textContent = t('m3Idx');
+    document.getElementById('txt-m3-desc').textContent = t('m3Desc');
+    document.getElementById('txt-m4-idx').textContent = t('m4Idx');
+    document.getElementById('txt-m4-desc').textContent = t('m4Desc');
+
+    for (let i = 1; i <= 4; i++) document.getElementById(`txt-play-${i}`).textContent = t('play');
+    document.getElementById('txt-footer-note').textContent = t('footerNote');
+
+    document.getElementById('txt-settings-title').textContent = t('settingsTitle');
+    document.getElementById('txt-set-lang').textContent = t('setLang');
+    document.getElementById('txt-set-diff').textContent = t('setDiff');
+    document.getElementById('btn-diff-easy').textContent = t('easy');
+    document.getElementById('btn-diff-medium').textContent = t('medium');
+    document.getElementById('btn-diff-hard').textContent = t('hard');
+    document.getElementById('txt-set-dur').textContent = t('setDur');
+    document.getElementById('txt-set-sound').textContent = t('setSound');
+    document.getElementById('btn-sound-on').textContent = t('on');
+    document.getElementById('btn-sound-off').textContent = t('off');
+    document.getElementById('txt-set-touch').textContent = t('setTouch');
+    document.getElementById('btn-touch-auto').textContent = t('auto');
+    document.getElementById('btn-touch-on').textContent = t('show');
+    document.getElementById('btn-touch-off').textContent = t('hide');
+    document.getElementById('btn-settings-done').textContent = t('save');
+
+    document.getElementById('txt-controls-title').textContent = t('controlsTitle');
+    document.getElementById('txt-ctrl-move').textContent = t('ctrlMove');
+    document.getElementById('txt-ctrl-jump').textContent = t('ctrlJump');
+    document.getElementById('txt-ctrl-shoot').textContent = t('ctrlShoot');
+    document.getElementById('txt-ctrl-pass').textContent = t('ctrlPass');
+    document.getElementById('txt-ctrl-sprint').textContent = t('ctrlSprint');
+    document.getElementById('txt-ctrl-cam').textContent = t('ctrlCam');
+    document.getElementById('btn-controls-ok').textContent = t('gotIt');
+
+    document.getElementById('txt-pause-title').textContent = t('pauseTitle');
+    document.getElementById('btn-resume').textContent = t('resume');
+    document.getElementById('btn-restart-pause').textContent = t('restart');
+    document.getElementById('btn-settings-pause').textContent = t('btnSettings');
+    document.getElementById('btn-menu-pause').textContent = t('mainMenu');
+
+    document.getElementById('txt-final-sub').textContent = t('finalSub');
+    document.getElementById('txt-go-white').textContent = t('white');
+    document.getElementById('txt-go-black').textContent = t('black');
+    document.getElementById('txt-st-pts').textContent = t('stPts');
+    document.getElementById('txt-st-ast').textContent = t('stAst');
+    document.getElementById('txt-st-reb').textContent = t('stReb');
+    document.getElementById('txt-st-stl').textContent = t('stStl');
+    document.getElementById('btn-play-again').textContent = t('restart');
+    document.getElementById('btn-menu-go').textContent = t('mainMenu');
+
+    document.getElementById('hud-white-label').textContent = t('white');
+    document.getElementById('hud-black-label').textContent = t('black');
+    document.getElementById('shot-meter-label').textContent = t('shotMeter');
+    document.getElementById('hud-hint').textContent = t('hint');
+    document.getElementById('t-pass').textContent = t('tPass');
+    document.getElementById('t-shoot').textContent = t('tShoot');
+    document.getElementById('t-sprint').textContent = t('tSprint');
+    document.getElementById('t-jump').textContent = t('tJump');
+
+    document.getElementById('pill-diff').textContent = `${t('diffPrefix')}: ${t(settings.difficulty)}`;
+    document.getElementById('pill-time').textContent = `${t('timePrefix')}: ${formatTime(settings.duration)}`;
+    document.getElementById('pill-team').textContent = `${t('white')} vs ${t('black')}`;
+
+    // Active states in settings modal
+    document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === settings.lang));
+    document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('active', b.dataset.diff === settings.difficulty));
+    document.querySelectorAll('[data-dur]').forEach(b => b.classList.toggle('active', Number(b.dataset.dur) === settings.duration));
+    document.querySelectorAll('[data-sound]').forEach(b => b.classList.toggle('active', (b.dataset.sound === 'on') === settings.sound));
+    document.querySelectorAll('[data-touch]').forEach(b => b.classList.toggle('active', b.dataset.touch === settings.touchMode));
+
+    updateSoundIcon();
+    updateTouchVisibility();
+  }
+
+  function isTouchDevice() {
+    return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
+  }
+
+  function updateTouchVisibility() {
+    const tc = document.getElementById('touch-controls');
+    if (gameState !== 'playing') {
+      tc.classList.remove('active');
+      return;
+    }
+    const show = settings.touchMode === 'on' || (settings.touchMode === 'auto' && isTouchDevice());
+    tc.classList.toggle('active', show);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('event-toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1450);
+  }
+
+  /* =========================================================
+     5. PROCEDURAL TEXTURES
+  ========================================================= */
+  function createParquetTexture(length, width) {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+
+    // Monochrome luxury ash/charcoal parquet
+    ctx.fillStyle = '#252525';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    const rows = 28;
+    const cols = 16;
+    const pw = c.width / cols;
+    const ph = c.height / rows;
+
+    for (let r = 0; r < rows; r++) {
+      const offset = (r % 2) * (pw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const shade = 34 + Math.floor(Math.sin(r * 13.7 + col * 29.3) * 8 + Math.cos(r * 3.1 + col * 7.9) * 5);
+        ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+        ctx.fillRect(col * pw + offset + 1, r * ph + 1, pw - 2, ph - 2);
+
+        // Fine wood grain lines
+        ctx.strokeStyle = `rgba(255,255,255,0.03)`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(col * pw + offset + 2, r * ph + ph * 0.35);
+        ctx.lineTo(col * pw + offset + pw - 2, r * ph + ph * 0.35);
+        ctx.stroke();
+      }
+    }
+
+    // Subtle sheen gradient across center
+    const grad = ctx.createRadialGradient(c.width / 2, c.height / 2, 40, c.width / 2, c.height / 2, c.width * 0.52);
+    grad.addColorStop(0, 'rgba(255,255,255,0.08)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // Court markings (white crisp lines)
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 6;
+    const padX = 28;
+    const padY = 24;
+    ctx.strokeRect(padX, padY, c.width - padX * 2, c.height - padY * 2);
+
+    // Half-court line
+    ctx.beginPath();
+    ctx.moveTo(c.width / 2, padY);
+    ctx.lineTo(c.width / 2, c.height - padY);
+    ctx.stroke();
+
+    // Center circle
+    ctx.beginPath();
+    ctx.arc(c.width / 2, c.height / 2, 62, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Center logo dot
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath();
+    ctx.arc(c.width / 2, c.height / 2, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = '900 22px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ARENA', c.width / 2, c.height / 2);
+
+    // Painted areas / keys (left & right)
+    const keyW = 165;
+    const keyH = 148;
+    // Left key
+    ctx.fillStyle = 'rgba(255,255,255,0.09)';
+    ctx.fillRect(padX, c.height / 2 - keyH / 2, keyW, keyH);
+    ctx.strokeRect(padX, c.height / 2 - keyH / 2, keyW, keyH);
+    ctx.beginPath();
+    ctx.arc(padX + keyW, c.height / 2, keyH / 2, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+
+    // Right key
+    ctx.fillRect(c.width - padX - keyW, c.height / 2 - keyH / 2, keyW, keyH);
+    ctx.strokeRect(c.width - padX - keyW, c.height / 2 - keyH / 2, keyW, keyH);
+    ctx.beginPath();
+    ctx.arc(c.width - padX - keyW, c.height / 2, keyH / 2, Math.PI / 2, -Math.PI / 2);
+    ctx.stroke();
+
+    // 3-point arcs
+    const r3 = 188;
+    ctx.beginPath();
+    ctx.arc(padX + 46, c.height / 2, r3, -Math.PI * 0.42, Math.PI * 0.42);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(c.width - padX - 46, c.height / 2, r3, Math.PI * 0.58, Math.PI * 1.42);
+    ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function createBasketballTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+
+    // Classic sleek white/silver monochrome leather basketball with crisp black seams
+    // (ultra high contrast against the dark parquet court!)
+    ctx.fillStyle = '#ececec';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // Subtle pebble texture
+    for (let i = 0; i < 3200; i++) {
+      const x = Math.random() * c.width;
+      const y = Math.random() * c.height;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.22)';
+      ctx.fillRect(x, y, 2, 2);
+    }
+
+    ctx.strokeStyle = '#141414';
+    ctx.lineWidth = 6;
+    // Horizontal equator
+    ctx.beginPath();
+    ctx.moveTo(0, c.height / 2);
+    ctx.lineTo(c.width, c.height / 2);
+    ctx.stroke();
+
+    // Vertical seams
+    ctx.beginPath();
+    ctx.moveTo(c.width * 0.25, 0);
+    ctx.lineTo(c.width * 0.25, c.height);
+    ctx.moveTo(c.width * 0.75, 0);
+    ctx.lineTo(c.width * 0.75, c.height);
+    ctx.stroke();
+
+    // Curved ribs
+    ctx.beginPath();
+    ctx.ellipse(c.width * 0.5, c.height * 0.5, 90, 125, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createJerseyNumberTexture(num, isWhite) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = isWhite ? '#f4f4f4' : '#161616';
+    ctx.fillRect(0, 0, 128, 128);
+    // Collar / trim stripe
+    ctx.fillStyle = isWhite ? '#161616' : '#f4f4f4';
+    ctx.fillRect(0, 0, 128, 10);
+    ctx.fillRect(0, 118, 128, 10);
+    ctx.font = '900 66px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(num), 64, 68);
+    return new THREE.CanvasTexture(c);
+  }
+
+  /* =========================================================
+     6. THREE.JS SCENE & ARENA BUILDER
+  ========================================================= */
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060606);
+  scene.fog = new THREE.Fog(0x060606, 26, 62);
+
+  const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 120);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  // Lights
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x222222, 0.65);
+  scene.add(hemiLight);
+
+  const mainDir = new THREE.DirectionalLight(0xffffff, 0.95);
+  mainDir.position.set(6, 22, 10);
+  mainDir.castShadow = true;
+  mainDir.shadow.mapSize.set(1024, 1024);
+  mainDir.shadow.camera.near = 2;
+  mainDir.shadow.camera.far = 55;
+  const sc = 19;
+  mainDir.shadow.camera.left = -sc;
+  mainDir.shadow.camera.right = sc;
+  mainDir.shadow.camera.top = sc;
+  mainDir.shadow.camera.bottom = -sc;
+  mainDir.shadow.bias = -0.0008;
+  scene.add(mainDir);
+
+  const spotLeft = new THREE.PointLight(0xffffff, 0.6, 38);
+  spotLeft.position.set(-10, 12, 0);
+  scene.add(spotLeft);
+
+  const spotRight = new THREE.PointLight(0xffffff, 0.6, 38);
+  spotRight.position.set(10, 12, 0);
+  scene.add(spotRight);
+
+  // Dynamic arena group so each mode scales court cleanly
+  let arenaGroup = new THREE.Group();
+  scene.add(arenaGroup);
+  let playersGroup = new THREE.Group();
+  scene.add(playersGroup);
+
+  const HOOP_HEIGHT = 3.05;
+  const RIM_RADIUS = 0.28;
+  const BALL_RADIUS = 0.17;
+
+  const MODE_CONFIG = {
+    1: { perTeam: 1, length: 18, width: 11, threeDist: 5.4 },
+    2: { perTeam: 2, length: 22, width: 13, threeDist: 6.2 },
+    3: { perTeam: 3, length: 25, width: 14, threeDist: 6.6 },
+    4: { perTeam: 4, length: 28, width: 15, threeDist: 7.0 }
+  };
+
+  let court = { ...MODE_CONFIG[1] };
+  let hoops = []; // [{ x, z, side: -1 (left/white hoop) | 1 (right/black hoop), netMesh, netBasePositions, netSway }]
+
+  const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 24);
+  const ballMat = new THREE.MeshStandardMaterial({
+    map: createBasketballTexture(),
+    roughness: 0.42,
+    metalness: 0.05
+  });
+  const ballMesh = new THREE.Mesh(ballGeo, ballMat);
+  ballMesh.castShadow = true;
+  ballMesh.receiveShadow = false;
+  scene.add(ballMesh);
+
+  // Ball ground shadow indicator for crystal clear depth perception
+  const shadowCircle = new THREE.Mesh(
+    new THREE.CircleGeometry(BALL_RADIUS * 1.15, 20),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false })
+  );
+  shadowCircle.rotation.x = -Math.PI / 2;
+  shadowCircle.position.y = 0.015;
+  scene.add(shadowCircle);
+
+  function buildArena(mode) {
+    scene.remove(arenaGroup);
+    arenaGroup = new THREE.Group();
+    hoops = [];
+    court = { ...MODE_CONFIG[mode] };
+    const L = court.length;
+    const W = court.width;
+
+    // Outer dark stadium apron
+    const apron = new THREE.Mesh(
+      new THREE.PlaneGeometry(L + 18, W + 18),
+      new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.85, metalness: 0.1 })
+    );
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.y = -0.02;
+    apron.receiveShadow = true;
+    arenaGroup.add(apron);
+
+    // Parquet Court
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(L, W),
+      new THREE.MeshStandardMaterial({
+        map: createParquetTexture(L, W),
+        roughness: 0.36,
+        metalness: 0.08
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    arenaGroup.add(floor);
+
+    // Sleek border frame
+    const borderMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+    const railH = 0.08;
+    const railT = 0.12;
+    const makeRail = (rw, rl, x, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(rw, railH, rl), borderMat);
+      m.position.set(x, railH * 0.5, z);
+      arenaGroup.add(m);
+    };
+    makeRail(L + 0.3, railT, 0, W / 2 + 0.08);
+    makeRail(L + 0.3, railT, 0, -W / 2 - 0.08);
+    makeRail(railT, W + 0.3, L / 2 + 0.08, 0);
+    makeRail(railT, W + 0.3, -L / 2 - 0.08, 0);
+
+    // Minimalist architectural bleachers on both sidelines
+    const standMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0x262626 });
+    [-1, 1].forEach(sideZ => {
+      for (let tier = 0; tier < 4; tier++) {
+        const block = new THREE.Mesh(
+          new THREE.BoxGeometry(L + 8, 0.85, 1.8),
+          standMat
+        );
+        block.position.set(0, 0.42 + tier * 0.85, sideZ * (W / 2 + 3.2 + tier * 1.6));
+        arenaGroup.add(block);
+
+        const strip = new THREE.Mesh(
+          new THREE.BoxGeometry(L + 7.8, 0.05, 0.08),
+          stripeMat
+        );
+        strip.position.set(0, 0.85 + tier * 0.85, sideZ * (W / 2 + 2.3 + tier * 1.6));
+        arenaGroup.add(strip);
+      }
+    });
+
+    // Overhead light trusses
+    const trussMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    [-L * 0.28, 0, L * 0.28].forEach(xPos => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, W - 2), trussMat);
+      bar.position.set(xPos, 9.6, 0);
+      arenaGroup.add(bar);
+    });
+
+    // Build two hoops: left (-1) defended by White, right (+1) defended by Black
+    // White attacks right hoop (+1), Black attacks left hoop (-1)
+    [-1, 1].forEach(side => {
+      const hoopGroup = new THREE.Group();
+      const rimX = side * (L / 2 - 1.35);
+      const boardX = side * (L / 2 - 0.92);
+      const postX = side * (L / 2 + 0.35);
+
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x181818, roughness: 0.45, metalness: 0.55 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.3 });
+
+      // Stanchion base & upright
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.3), darkMat);
+      base.position.set(postX + side * 0.2, 0.45, 0);
+      base.castShadow = true;
+      hoopGroup.add(base);
+
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.65, 0.26), darkMat);
+      pole.position.set(postX, 1.85, 0);
+      pole.castShadow = true;
+      hoopGroup.add(pole);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(postX - boardX) + 0.2, 0.22, 0.22), darkMat);
+      arm.position.set((postX + boardX) * 0.5, HOOP_HEIGHT + 0.35, 0);
+      hoopGroup.add(arm);
+
+      // Backboard (translucent glass + crisp white frame & shooter's square)
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.15, 1.85),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.28,
+          roughness: 0.1,
+          metalness: 0.15
+        })
+      );
+      board.position.set(boardX, HOOP_HEIGHT + 0.42, 0);
+      hoopGroup.add(board);
+
+      const frameEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(0.09, 1.17, 1.87)),
+        new THREE.LineBasicMaterial({ color: 0xffffff })
+      );
+      frameEdges.position.copy(board.position);
+      hoopGroup.add(frameEdges);
+
+      const sqEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(0.095, 0.44, 0.58)),
+        new THREE.LineBasicMaterial({ color: 0xffffff })
+      );
+      sqEdges.position.set(boardX, HOOP_HEIGHT + 0.25, 0);
+      hoopGroup.add(sqEdges);
+
+      // Rim (crisp white metallic ring)
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(RIM_RADIUS, 0.028, 12, 28),
+        whiteMat
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(rimX, HOOP_HEIGHT, 0);
+      rim.castShadow = true;
+      hoopGroup.add(rim);
+
+      // Animated Net (open-ended tapered cylinder wireframe + mesh)
+      const netGeo = new THREE.CylinderGeometry(RIM_RADIUS * 0.94, RIM_RADIUS * 0.52, 0.54, 14, 5, true);
+      const netMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.88
+      });
+      const netMesh = new THREE.Mesh(netGeo, netMat);
+      netMesh.position.set(rimX, HOOP_HEIGHT - 0.28, 0);
+      hoopGroup.add(netMesh);
+
+      const basePos = Float32Array.from(netGeo.attributes.position.array);
+
+      // Subtle glowing ring under hoop rim on court
+      const targetSpot = new THREE.Mesh(
+        new THREE.RingGeometry(0.28, 0.34, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, side: THREE.DoubleSide })
+      );
+      targetSpot.rotation.x = -Math.PI / 2;
+      targetSpot.position.set(rimX, 0.012, 0);
+      hoopGroup.add(targetSpot);
+
+      arenaGroup.add(hoopGroup);
+
+      hoops.push({
+        side, // -1 left hoop, +1 right hoop
+        x: rimX,
+        y: HOOP_HEIGHT,
+        z: 0,
+        boardX,
+        netMesh,
+        netBasePos: basePos,
+        netImpulse: 0,
+        netDirX: 0,
+        netDirZ: 0
+      });
+    });
+
+    scene.add(arenaGroup);
+  }
+
+  /* =========================================================
+     7. 3D PLAYER MODEL
+  ========================================================= */
+  function createPlayerMesh(team, number) {
+    const isWhite = team === 'white';
+    const root = new THREE.Group();
+
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: isWhite ? 0xd2b39c : 0x7b533b,
+      roughness: 0.65
+    });
+    const jerseyMat = new THREE.MeshStandardMaterial({
+      map: createJerseyNumberTexture(number, isWhite),
+      roughness: 0.55
+    });
+    const shortsMat = new THREE.MeshStandardMaterial({
+      color: isWhite ? 0xf2f2f2 : 0x121212,
+      roughness: 0.6
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: isWhite ? 0x141414 : 0xf2f2f2,
+      roughness: 0.45
+    });
+    const shoeMat = new THREE.MeshStandardMaterial({
+      color: isWhite ? 0xffffff : 0x111111,
+      roughness: 0.35
+    });
+
+    // Body pivot for jump / lean animations
+    const body = new THREE.Group();
+    root.add(body);
+
+    // Legs
+    const legL = new THREE.Group();
+    legL.position.set(-0.13, 0.85, 0);
+    const legR = new THREE.Group();
+    legR.position.set(0.13, 0.85, 0);
+
+    [legL, legR].forEach(leg => {
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.38, 0.16), skinMat);
+      thigh.position.y = -0.2;
+      thigh.castShadow = true;
+      leg.add(thigh);
+
+      const calf = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.36, 0.13), skinMat);
+      calf.position.y = -0.54;
+      calf.castShadow = true;
+      leg.add(calf);
+
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.28), shoeMat);
+      shoe.position.set(0, -0.78, 0.05);
+      shoe.castShadow = true;
+      leg.add(shoe);
+    });
+    body.add(legL, legR);
+
+    // Shorts
+    const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.28), shortsMat);
+    shorts.position.y = 0.88;
+    shorts.castShadow = true;
+    body.add(shorts);
+
+    // Torso (Jersey)
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.26), jerseyMat);
+    torso.position.y = 1.32;
+    torso.castShadow = true;
+    body.add(torso);
+
+    // Head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), skinMat);
+    head.position.y = 1.82;
+    head.castShadow = true;
+    body.add(head);
+
+    // Athletic headband
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.186, 0.186, 0.05, 16), trimMat);
+    band.position.y = 1.87;
+    body.add(band);
+
+    // Arms
+    const armL = new THREE.Group();
+    armL.position.set(-0.32, 1.54, 0);
+    const armR = new THREE.Group();
+    armR.position.set(0.32, 1.54, 0);
+
+    [armL, armR].forEach(arm => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.13), skinMat);
+      mesh.position.y = -0.26;
+      mesh.castShadow = true;
+      arm.add(mesh);
+    });
+    body.add(armL, armR);
+
+    // Active human indicator ring on floor
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.44, 0.56, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.025;
+    ring.visible = false;
+    root.add(ring);
+
+    // Subtle teammate ball-target ring
+    const teamRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.34, 0.4, 24),
+      new THREE.MeshBasicMaterial({
+        color: isWhite ? 0xffffff : 0x555555,
+        transparent: true,
+        opacity: isWhite ? 0.25 : 0.18,
+        side: THREE.DoubleSide
+      })
+    );
+    teamRing.rotation.x = -Math.PI / 2;
+    teamRing.position.y = 0.018;
+    root.add(teamRing);
+
+    return { root, body, legL, legR, armL, armR, ring };
+  }
+
+  /* =========================================================
+     8. GAME STATE
+  ========================================================= */
+  let gameState = 'menu'; // menu | playing | paused | gameover
+  let currentMode = 1;
+  let scoreWhite = 0;
+  let scoreBlack = 0;
+  let timeRemaining = 120;
+  let shotClock = 24;
+  let resetTimer = 0;
+  let pendingInboundTeam = null;
+
+  let stats = { pts: 0, ast: 0, reb: 0, stl: 0 };
+  let lastPasserId = null;
+  let lastPassTimer = 0;
+
+  let players = [];
+  let activePlayerIdx = 0;
+
+  const ball = {
+    pos: new THREE.Vector3(0, 1.2, 0),
+    vel: new THREE.Vector3(0, 0, 0),
+    holder: null, // player object or null
+    inFlight: false,
+    shotBy: null,
+    isThree: false,
+    scoredThisFlight: false,
+    lastHolderTeam: 'white',
+    pickupCooldown: 0,
+    passTarget: null,
+    dribblePhase: 0,
+    wasInShotArc: false
+  };
+
+  // Input state
+  const keys = {};
+  let touchMove = { x: 0, y: 0 };
+  let touchSprint = false;
+  let isChargingShot = false;
+  let shotCharge = 0;
+  let shotChargeDir = 1;
+
+  // Camera orbit state (mouse drag or gentle auto-follow)
+  let camYawOffset = 0;
+  let camPitchOffset = 0;
+  let isDraggingCam = false;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+  const camTarget = new THREE.Vector3();
+  const camPos = new THREE.Vector3(0, 7, 14);
+  let menuOrbitAngle = 0;
+
+  function getDiffParams() {
+    if (settings.difficulty === 'easy') {
+      return { aiSpeed: 0.78, shootAcc: 0.56, react: 0.65, stealRate: 0.28, blockRate: 0.25 };
+    }
+    if (settings.difficulty === 'hard') {
+      return { aiSpeed: 1.04, shootAcc: 0.86, react: 1.0, stealRate: 0.78, blockRate: 0.72 };
+    }
+    return { aiSpeed: 0.92, shootAcc: 0.72, react: 0.82, stealRate: 0.52, blockRate: 0.48 };
+  }
+
+  function spawnPlayers(mode) {
+    scene.remove(playersGroup);
+    playersGroup = new THREE.Group();
+    players = [];
+
+    const perTeam = MODE_CONFIG[mode].perTeam;
+    const nums = [1, 7, 11, 23];
+
+    for (let i = 0; i < perTeam; i++) {
+      const zSpread = perTeam === 1 ? 0 : (i - (perTeam - 1) / 2) * 2.6;
+      const xOffset = i === 0 ? -2.2 : -4.2 - (i % 2) * 1.4;
+      const meshData = createPlayerMesh('white', nums[i]);
+      playersGroup.add(meshData.root);
+      const p = {
+        id: `w${i}`,
+        team: 'white',
+        slot: i,
+        pos: new THREE.Vector3(xOffset, 0, zSpread),
+        vel: new THREE.Vector3(0, 0, 0),
+        rotY: Math.PI / 2,
+        yVel: 0,
+        stamina: 100,
+        animPhase: Math.random() * 6,
+        shootAnim: 0,
+        stealCooldown: 0,
+        aiTimer: 0.3 + Math.random() * 0.6,
+        mesh: meshData
+      };
+      p.mesh.root.position.copy(p.pos);
+      players.push(p);
+    }
+
+    for (let i = 0; i < perTeam; i++) {
+      const zSpread = perTeam === 1 ? 0 : (i - (perTeam - 1) / 2) * 2.6;
+      const xOffset = i === 0 ? 2.2 : 4.2 + (i % 2) * 1.4;
+      const meshData = createPlayerMesh('black', nums[i]);
+      playersGroup.add(meshData.root);
+      const p = {
+        id: `b${i}`,
+        team: 'black',
+        slot: i,
+        pos: new THREE.Vector3(xOffset, 0, zSpread),
+        vel: new THREE.Vector3(0, 0, 0),
+        rotY: -Math.PI / 2,
+        yVel: 0,
+        stamina: 100,
+        animPhase: Math.random() * 6,
+        shootAnim: 0,
+        stealCooldown: 0,
+        aiTimer: 0.3 + Math.random() * 0.6,
+        mesh: meshData
+      };
+      p.mesh.root.position.copy(p.pos);
+      players.push(p);
+    }
+
+    activePlayerIdx = 0;
+    scene.add(playersGroup);
+  }
+
+  function resetPositionsForInbound(teamWithBall) {
+    const perTeam = MODE_CONFIG[currentMode].perTeam;
+    const whitePlayers = players.filter(p => p.team === 'white');
+    const blackPlayers = players.filter(p => p.team === 'black');
+
+    whitePlayers.forEach((p, i) => {
+      const z = perTeam === 1 ? 0 : (i - (perTeam - 1) / 2) * 2.7;
+      p.pos.set(teamWithBall === 'white' ? (i === 0 ? -3.0 : -4.8) : (i === 0 ? -2.2 : -4.4), 0, z);
+      p.vel.set(0, 0, 0);
+      p.yVel = 0;
+      p.rotY = Math.PI / 2;
+      p.shootAnim = 0;
+      p.mesh.root.position.copy(p.pos);
+    });
+
+    blackPlayers.forEach((p, i) => {
+      const z = perTeam === 1 ? 0 : (i - (perTeam - 1) / 2) * 2.7;
+      p.pos.set(teamWithBall === 'black' ? (i === 0 ? 3.0 : 4.8) : (i === 0 ? 2.2 : 4.4), 0, z);
+      p.vel.set(0, 0, 0);
+      p.yVel = 0;
+      p.rotY = -Math.PI / 2;
+      p.shootAnim = 0;
+      p.mesh.root.position.copy(p.pos);
+    });
+
+    const holder = teamWithBall === 'white' ? whitePlayers[0] : blackPlayers[0];
+    ball.holder = holder;
+    ball.inFlight = false;
+    ball.scoredThisFlight = false;
+    ball.passTarget = null;
+    ball.lastHolderTeam = teamWithBall;
+    ball.pickupCooldown = 0.25;
+    ball.vel.set(0, 0, 0);
+    shotClock = 24;
+    isChargingShot = false;
+    shotCharge = 0;
+    document.getElementById('shot-meter-wrap').classList.remove('active');
+
+    if (teamWithBall === 'white') {
+      activePlayerIdx = players.indexOf(whitePlayers[0]);
+    }
+  }
+
+  function startGame(mode) {
+    ensureAudio();
+    currentMode = mode;
+    scoreWhite = 0;
+    scoreBlack = 0;
+    timeRemaining = settings.duration;
+    shotClock = 24;
+    resetTimer = 0;
+    pendingInboundTeam = null;
+    stats = { pts: 0, ast: 0, reb: 0, stl: 0 };
+    lastPasserId = null;
+    lastPassTimer = 0;
+    camYawOffset = 0;
+    camPitchOffset = 0;
+
+    buildArena(mode);
+    spawnPlayers(mode);
+    resetPositionsForInbound('white');
+
+    gameState = 'playing';
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('settings-screen').classList.add('hidden');
+    document.getElementById('controls-screen').classList.add('hidden');
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    updateTouchVisibility();
+    updateHUD();
+    playSound('whistle');
+    showToast(t('toastTip'));
+  }
+
+  function endGame() {
+    gameState = 'gameover';
+    isChargingShot = false;
+    document.getElementById('shot-meter-wrap').classList.remove('active');
+    updateTouchVisibility();
+    playSound('buzzer');
+
+    document.getElementById('go-score-white').textContent = scoreWhite;
+    document.getElementById('go-score-black').textContent = scoreBlack;
+    document.getElementById('stat-pts').textContent = stats.pts;
+    document.getElementById('stat-ast').textContent = stats.ast;
+    document.getElementById('stat-reb').textContent = stats.reb;
+    document.getElementById('stat-stl').textContent = stats.stl;
+
+    let winnerText = t('draw');
+    if (scoreWhite > scoreBlack) winnerText = t('whiteWin');
+    else if (scoreBlack > scoreWhite) winnerText = t('blackWin');
+    document.getElementById('txt-winner').textContent = winnerText;
+
+    document.getElementById('gameover-screen').classList.remove('hidden');
+  }
+
+  function updateHUD() {
+    document.getElementById('hud-score-white').textContent = scoreWhite;
+    document.getElementById('hud-score-black').textContent = scoreBlack;
+    document.getElementById('hud-timer').textContent = formatTime(timeRemaining);
+    document.getElementById('hud-mode-badge').textContent = `${currentMode}v${currentMode} · ${Math.ceil(shotClock)}`;
+
+    const ap = players[activePlayerIdx];
+    if (ap) {
+      document.getElementById('stamina-fill').style.width = `${Math.max(0, Math.min(100, ap.stamina))}%`;
+    }
+  }
+
+  /* =========================================================
+     9. SHOOTING, PASSING & STEALING MECHANICS
+  ========================================================= */
+  function getTargetHoop(team) {
+    // White attacks right hoop (side +1), Black attacks left hoop (side -1)
+    return team === 'white' ? hoops[1] : hoops[0];
+  }
+
+  function executeShot(shooter, accuracyRatio) {
+    const hoop = getTargetHoop(shooter.team);
+    const startPos = shooter.pos.clone();
+    startPos.y += 2.15;
+
+    const dx = hoop.x - startPos.x;
+    const dz = hoop.z - startPos.z;
+    const dist = Math.hypot(dx, dz);
+    const isThree = dist >= court.threeDist;
+
+    // Contest factor: nearest opponent
+    let minDefDist = 99;
+    players.forEach(p => {
+      if (p.team !== shooter.team) {
+        const d = Math.hypot(p.pos.x - shooter.pos.x, p.pos.z - shooter.pos.z);
+        if (d < minDefDist) minDefDist = d;
+      }
+    });
+    const contestPenalty = minDefDist < 1.35 ? 0.24 : (minDefDist < 2.1 ? 0.1 : 0);
+    const finalAcc = Math.max(0.18, Math.min(0.99, accuracyRatio - contestPenalty));
+
+    // Decide shot miss offset if not perfect
+    const roll = Math.random();
+    let offsetX = 0;
+    let offsetZ = 0;
+    const isMadeRoll = roll < finalAcc;
+
+    if (!isMadeRoll) {
+      const missMag = 0.26 + Math.random() * 0.24;
+      const missAngle = Math.random() * Math.PI * 2;
+      offsetX = Math.cos(missAngle) * missMag;
+      offsetZ = Math.sin(missAngle) * missMag;
+    } else {
+      // Tiny natural variation within rim radius for satisfying swishes
+      offsetX = (Math.random() - 0.5) * 0.08;
+      offsetZ = (Math.random() - 0.5) * 0.08;
+    }
+
+    const targetX = hoop.x + offsetX;
+    const targetZ = hoop.z + offsetZ;
+    const targetY = hoop.y + 0.04;
+
+    // Parabolic projectile flight time scales smoothly with distance
+    const g = 14.5;
+    const flightTime = 0.72 + dist * 0.055;
+    const vx = (targetX - startPos.x) / flightTime;
+    const vz = (targetZ - startPos.z) / flightTime;
+    const vy = (targetY - startPos.y + 0.5 * g * flightTime * flightTime) / flightTime;
+
+    ball.holder = null;
+    ball.inFlight = true;
+    ball.pos.copy(startPos);
+    ball.vel.set(vx, vy, vz);
+    ball.shotBy = shooter;
+    ball.isThree = isThree;
+    ball.scoredThisFlight = false;
+    ball.passTarget = null;
+    ball.lastHolderTeam = shooter.team;
+    ball.pickupCooldown = 0.45;
+    ball.wasInShotArc = true;
+
+    shooter.shootAnim = 0.42;
+    if (shooter.yVel === 0 && shooter.pos.y < 0.05) {
+      shooter.yVel = 4.6; // nice jump shot lift
+    }
+    playSound('pass');
+  }
+
+  function executePass(passer) {
+    const teammates = players.filter(p => p.team === passer.team && p !== passer);
+    if (teammates.length === 0) return false;
+
+    const hoop = getTargetHoop(passer.team);
+    // Pick best teammate (prefer open and closer to basket)
+    let best = teammates[0];
+    let bestScore = -999;
+    teammates.forEach(tm => {
+      const dToHoop = Math.hypot(hoop.x - tm.pos.x, hoop.z - tm.pos.z);
+      let nearestDef = 99;
+      players.forEach(opp => {
+        if (opp.team !== passer.team) {
+          const d = Math.hypot(opp.pos.x - tm.pos.x, opp.pos.z - tm.pos.z);
+          if (d < nearestDef) nearestDef = d;
+        }
+      });
+      const score = nearestDef * 1.4 - dToHoop * 0.25 + (tm === players[activePlayerIdx] ? 0.5 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = tm;
+      }
+    });
+
+    const start = passer.pos.clone();
+    start.y += 1.45;
+    const target = best.pos.clone();
+    target.y += 1.35;
+
+    const dir = target.sub(start);
+    const dist = dir.length();
+    const speed = 15.5;
+    ball.holder = null;
+    ball.inFlight = true;
+    ball.pos.copy(start);
+    ball.vel.copy(dir.normalize().multiplyScalar(speed));
+    ball.vel.y += dist * 0.14;
+    ball.passTarget = best;
+    ball.shotBy = null;
+    ball.wasInShotArc = false;
+    ball.lastHolderTeam = passer.team;
+    ball.pickupCooldown = 0.22;
+
+    if (passer.id === players[activePlayerIdx].id) {
+      lastPasserId = passer.id;
+      lastPassTimer = 4.5;
+      // Switch control to receiver if white team
+      if (best.team === 'white') {
+        activePlayerIdx = players.indexOf(best);
+      }
+      showToast(t('toastPass'));
+    }
+    playSound('pass');
+    return true;
+  }
+
+  function handlePassOrSwitchButton() {
+    if (gameState !== 'playing' || resetTimer > 0) return;
+    const ap = players[activePlayerIdx];
+    if (!ap) return;
+
+    if (ball.holder === ap) {
+      executePass(ap);
+    } else if (ball.holder && ball.holder.team === 'white') {
+      // Call for pass from teammate!
+      executePass(ball.holder);
+    } else {
+      // On defense / loose ball: switch to nearest white player to ball
+      let bestIdx = activePlayerIdx;
+      let bestDist = 999;
+      players.forEach((p, idx) => {
+        if (p.team === 'white' && idx !== activePlayerIdx) {
+          const d = Math.hypot(p.pos.x - ball.pos.x, p.pos.z - ball.pos.z);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        }
+      });
+      activePlayerIdx = bestIdx;
+    }
+  }
+
+  function handleJumpOrBlock() {
+    if (gameState !== 'playing' || resetTimer > 0) return;
+    const ap = players[activePlayerIdx];
+    if (!ap) return;
+    if (ap.pos.y <= 0.02) {
+      ap.yVel = 6.2;
+      // Try steal / block if right next to ball handler
+      if (ball.holder && ball.holder.team !== ap.team && ap.stealCooldown <= 0) {
+        const d = Math.hypot(ball.holder.pos.x - ap.pos.x, ball.holder.pos.z - ap.pos.z);
+        if (d < 1.35) {
+          ap.stealCooldown = 1.0;
+          if (Math.random() < 0.6) {
+            ball.holder = ap;
+            ball.lastHolderTeam = ap.team;
+            shotClock = 24;
+            stats.stl++;
+            showToast(t('toastSteal'));
+            playSound('pass');
+          }
+        }
+      }
+    }
+  }
+
+  function beginShotCharge() {
+    if (gameState !== 'playing' || resetTimer > 0) return;
+    const ap = players[activePlayerIdx];
+    if (!ap || ball.holder !== ap) {
+      // If on defense, pressing shoot tries a quick steal
+      if (ap && ball.holder && ball.holder.team !== ap.team && ap.stealCooldown <= 0) {
+        const d = Math.hypot(ball.holder.pos.x - ap.pos.x, ball.holder.pos.z - ap.pos.z);
+        if (d < 1.45) {
+          ap.stealCooldown = 0.9;
+          if (Math.random() < 0.68) {
+            ball.holder = ap;
+            ball.lastHolderTeam = ap.team;
+            shotClock = 24;
+            stats.stl++;
+            showToast(t('toastSteal'));
+            playSound('pass');
+          }
+        }
+      }
+      return;
+    }
+    if (!isChargingShot) {
+      isChargingShot = true;
+      shotCharge = 0.05;
+      shotChargeDir = 1;
+      document.getElementById('shot-meter-wrap').classList.add('active');
+    }
+  }
+
+  function releaseShotCharge() {
+    if (!isChargingShot) return;
+    isChargingShot = false;
+    document.getElementById('shot-meter-wrap').classList.remove('active');
+    const ap = players[activePlayerIdx];
+    if (!ap || ball.holder !== ap) return;
+
+    // Sweet spot: 0.68 to 0.86
+    const center = 0.77;
+    const distFromSweet = Math.abs(shotCharge - center);
+    let acc = 0.92 - distFromSweet * 1.45;
+    if (shotCharge >= 0.68 && shotCharge <= 0.86) acc = 0.94;
+    acc = Math.max(0.28, Math.min(0.95, acc));
+    executeShot(ap, acc);
+  }
+
+  /* =========================================================
+     10. AI LOGIC
+  ========================================================= */
+  function updateAI(p, dt) {
+    const diff = getDiffParams();
+    const myHoop = getTargetHoop(p.team === 'white' ? 'black' : 'white');
+    const oppHoop = getTargetHoop(p.team);
+    const hasBall = ball.holder === p;
+    const teamHasBall = ball.holder && ball.holder.team === p.team;
+
+    const maxSpeed = (p.team === 'black' ? 5.2 : 5.0) * diff.aiSpeed;
+    let targetX = p.pos.x;
+    let targetZ = p.pos.z;
+    let wantSprint = false;
+
+    if (ball.inFlight && !ball.passTarget) {
+      // Chase rebound
+      targetX = ball.pos.x + (p.slot - 0.5) * 0.6;
+      targetZ = ball.pos.z + (p.team === 'white' ? -0.4 : 0.4);
+      wantSprint = true;
+    } else if (hasBall) {
+      // Drive toward opponent hoop
+      const dirX = oppHoop.x - p.pos.x;
+      const dirZ = oppHoop.z - p.pos.z;
+      const distToHoop = Math.hypot(dirX, dirZ);
+
+      targetX = oppHoop.x - Math.sign(oppHoop.x) * 2.8;
+      targetZ = Math.sin(p.animPhase * 0.5) * 1.4;
+
+      // Nearest defender
+      let nearestDef = 99;
+      players.forEach(opp => {
+        if (opp.team !== p.team) {
+          const d = Math.hypot(opp.pos.x - p.pos.x, opp.pos.z - p.pos.z);
+          if (d < nearestDef) nearestDef = d;
+        }
+      });
+
+      p.aiTimer -= dt;
+      if (p.aiTimer <= 0) {
+        p.aiTimer = 0.55 + Math.random() * 0.7;
+        const canShoot = distToHoop < court.threeDist + 1.4;
+        const teammates = players.filter(tm => tm.team === p.team && tm !== p);
+
+        // If heavily guarded and has teammates, pass!
+        if (teammates.length > 0 && (nearestDef < 1.5 && Math.random() < 0.62 || Math.random() < 0.25)) {
+          executePass(p);
+          return;
+        } else if (canShoot && (nearestDef > 1.85 || distToHoop < 4.0 || shotClock < 6)) {
+          const rangeAcc = distToHoop < 4.2 ? diff.shootAcc + 0.08 : diff.shootAcc - 0.08;
+          executeShot(p, rangeAcc);
+          return;
+        }
+      }
+    } else if (teamHasBall) {
+      // Offensive off-ball spacing
+      const sideSign = oppHoop.side;
+      const angle = ((p.slot - 1) * 0.65) + (p.team === 'white' ? 0 : 0);
+      const radius = court.threeDist - 0.35;
+      targetX = oppHoop.x - sideSign * Math.cos(angle) * radius * 0.85;
+      targetZ = Math.sin(angle) * radius * 0.75 + Math.sin(timeRemaining + p.slot) * 0.9;
+    } else {
+      // Defense: guard assigned opponent or pressure ball handler
+      const opponents = players.filter(o => o.team !== p.team);
+      let mark = opponents[p.slot % opponents.length];
+      if (ball.holder && ball.holder.team !== p.team && p.slot === 0) {
+        mark = ball.holder;
+      }
+
+      if (mark) {
+        // Position between mark and own hoop
+        const lerpRatio = mark === ball.holder ? 0.26 : 0.38;
+        targetX = mark.pos.x + (myHoop.x - mark.pos.x) * lerpRatio;
+        targetZ = mark.pos.z + (myHoop.z - mark.pos.z) * lerpRatio;
+
+        // AI steal attempt
+        if (mark === ball.holder && p.stealCooldown <= 0) {
+          const d = Math.hypot(mark.pos.x - p.pos.x, mark.pos.z - p.pos.z);
+          if (d < 1.15 && Math.random() < diff.stealRate * dt * 1.4) {
+            p.stealCooldown = 1.3;
+            ball.holder = p;
+            ball.lastHolderTeam = p.team;
+            shotClock = 24;
+            if (p.team === 'white') stats.stl++;
+            showToast(t('toastSteal'));
+            playSound('pass');
+          }
+        }
+
+        // AI jump block attempt when opponent shoots nearby
+        if (ball.inFlight && ball.wasInShotArc && p.pos.y <= 0.02) {
+          const dBall = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
+          if (dBall < 1.25 && ball.pos.y > 1.7 && ball.pos.y < 3.1 && Math.random() < diff.blockRate * 0.08) {
+            p.yVel = 5.8;
+          }
+        }
+      }
+    }
+
+    const dx = targetX - p.pos.x;
+    const dz = targetZ - p.pos.z;
+    const dist = Math.hypot(dx, dz);
+
+    if (dist > 0.25) {
+      const spd = wantSprint ? maxSpeed * 1.18 : maxSpeed;
+      p.vel.x = (dx / dist) * spd;
+      p.vel.z = (dz / dist) * spd;
+    } else {
+      p.vel.x *= 0.8;
+      p.vel.z *= 0.8;
+    }
+  }
+
+  /* =========================================================
+     11. PHYSICS & UPDATE LOOP
+  ========================================================= */
+  let bounceSoundTimer = 0;
+
+  function stepSimulation(dt) {
+    if (gameState !== 'playing') {
+      // Smooth orbit camera on menu
+      menuOrbitAngle += dt * 0.22;
+      const dist = 16.5;
+      camera.position.set(
+        Math.sin(menuOrbitAngle) * dist,
+        6.8 + Math.sin(menuOrbitAngle * 0.6) * 1.1,
+        Math.cos(menuOrbitAngle) * dist
+      );
+      camera.lookAt(0, 1.3, 0);
+      // Gentle idle ball bounce at center
+      ball.pos.set(0, 1.15 + Math.abs(Math.sin(menuOrbitAngle * 4.5)) * 1.1, 0);
+      ballMesh.position.copy(ball.pos);
+      shadowCircle.position.set(ball.pos.x, 0.015, ball.pos.z);
+      return;
+    }
+
+    // Timers
+    if (resetTimer > 0) {
+      resetTimer -= dt;
+      if (resetTimer <= 0) {
+        resetPositionsForInbound(pendingInboundTeam || 'black');
+        pendingInboundTeam = null;
+      }
+    } else {
+      timeRemaining -= dt;
+      if (timeRemaining <= 0) {
+        timeRemaining = 0;
+        updateHUD();
+        endGame();
+        return;
+      }
+      shotClock -= dt;
+      if (shotClock <= 0) {
+        shotClock = 24;
+        const turnTeam = ball.lastHolderTeam === 'white' ? 'black' : 'white';
+        showToast(t('toastShotClock'));
+        playSound('whistle');
+        resetTimer = 1.0;
+        pendingInboundTeam = turnTeam;
+      }
+    }
+
+    if (lastPassTimer > 0) lastPassTimer -= dt;
+    if (bounceSoundTimer > 0) bounceSoundTimer -= dt;
+    if (ball.pickupCooldown > 0) ball.pickupCooldown -= dt;
+
+    // Shot charge meter oscillation
+    if (isChargingShot) {
+      shotCharge += shotChargeDir * dt * 1.28;
+      if (shotCharge >= 1) { shotCharge = 1; shotChargeDir = -1; }
+      if (shotCharge <= 0) { shotCharge = 0; shotChargeDir = 1; }
+      document.getElementById('shot-fill').style.width = `${shotCharge * 100}%`;
+    }
+
+    // Update players
+    const halfL = court.length / 2 - 0.55;
+    const halfW = court.width / 2 - 0.55;
+
+    players.forEach((p, idx) => {
+      if (p.stealCooldown > 0) p.stealCooldown -= dt;
+      if (p.shootAnim > 0) p.shootAnim -= dt;
+
+      const isHuman = idx === activePlayerIdx;
+      p.mesh.ring.visible = isHuman;
+
+      if (resetTimer <= 0) {
+        if (isHuman) {
+          // Camera-relative movement
+          const fwd = new THREE.Vector3();
+          camera.getWorldDirection(fwd);
+          fwd.y = 0;
+          if (fwd.lengthSq() > 0.001) fwd.normalize();
+          const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+
+          let mx = touchMove.x;
+          let mz = -touchMove.y;
+          if (keys['KeyW'] || keys['ArrowUp']) mz += 1;
+          if (keys['KeyS'] || keys['ArrowDown']) mz -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+          if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+
+          const inputVec = new THREE.Vector3()
+            .addScaledVector(fwd, mz)
+            .addScaledVector(right, mx);
+
+          const sprintKey = keys['ShiftLeft'] || keys['ShiftRight'] || touchSprint;
+          const canSprint = sprintKey && p.stamina > 8 && inputVec.lengthSq() > 0.02;
+          const speed = canSprint ? 7.9 : 5.7;
+
+          if (inputVec.lengthSq() > 0.01) {
+            inputVec.normalize();
+            p.vel.x = inputVec.x * speed;
+            p.vel.z = inputVec.z * speed;
+            if (canSprint) p.stamina = Math.max(0, p.stamina - 34 * dt);
+            else p.stamina = Math.min(100, p.stamina + 18 * dt);
+          } else {
+            p.vel.x *= 0.78;
+            p.vel.z *= 0.78;
+            p.stamina = Math.min(100, p.stamina + 26 * dt);
+          }
+        } else {
+          updateAI(p, dt);
+        }
+      } else {
+        p.vel.multiplyScalar(0.8);
+      }
+
+      // Move & clamp inside court
+      p.pos.x += p.vel.x * dt;
+      p.pos.z += p.vel.z * dt;
+      p.pos.x = Math.max(-halfL, Math.min(halfL, p.pos.x));
+      p.pos.z = Math.max(-halfW, Math.min(halfW, p.pos.z));
+
+      // Gravity / jump
+      if (p.pos.y > 0 || p.yVel !== 0) {
+        p.pos.y += p.yVel * dt;
+        p.yVel -= 15.5 * dt;
+        if (p.pos.y <= 0) {
+          p.pos.y = 0;
+          p.yVel = 0;
+        }
+      }
+
+      // Rotation
+      const speedH = Math.hypot(p.vel.x, p.vel.z);
+      if (ball.holder === p) {
+        const hoop = getTargetHoop(p.team);
+        const targetRot = Math.atan2(hoop.x - p.pos.x, hoop.z - p.pos.z);
+        if (speedH > 1.2) {
+          p.rotY = Math.atan2(p.vel.x, p.vel.z);
+        } else {
+          p.rotY = targetRot;
+        }
+      } else if (speedH > 0.35) {
+        p.rotY = Math.atan2(p.vel.x, p.vel.z);
+      }
+
+      // Soft player-player separation
+      for (let j = idx + 1; j < players.length; j++) {
+        const o = players[j];
+        const sdx = o.pos.x - p.pos.x;
+        const sdz = o.pos.z - p.pos.z;
+        const d = Math.hypot(sdx, sdz);
+        const minD = 0.78;
+        if (d > 0.001 && d < minD) {
+          const push = (minD - d) * 0.5;
+          const nx = sdx / d;
+          const nz = sdz / d;
+          p.pos.x -= nx * push;
+          p.pos.z -= nz * push;
+          o.pos.x += nx * push;
+          o.pos.z += nz * push;
+        }
+      }
+
+      // Update mesh & limb animations
+      p.mesh.root.position.copy(p.pos);
+      p.mesh.root.rotation.y = p.rotY;
+
+      if (speedH > 0.45 && p.pos.y < 0.05) {
+        p.animPhase += dt * (4.5 + speedH * 1.45);
+        const swing = Math.sin(p.animPhase) * 0.62;
+        p.mesh.legL.rotation.x = swing;
+        p.mesh.legR.rotation.x = -swing;
+        p.mesh.armL.rotation.x = -swing * 0.65;
+        p.mesh.armR.rotation.x = ball.holder === p ? -0.95 : swing * 0.65;
+      } else {
+        p.mesh.legL.rotation.x *= 0.85;
+        p.mesh.legR.rotation.x *= 0.85;
+        p.mesh.armL.rotation.x *= 0.85;
+        p.mesh.armR.rotation.x *= 0.85;
+      }
+
+      if (p.shootAnim > 0) {
+        p.mesh.armL.rotation.x = -2.35;
+        p.mesh.armR.rotation.x = -2.55;
+      }
+      if (isHuman && isChargingShot) {
+        p.mesh.armL.rotation.x = -1.6;
+        p.mesh.armR.rotation.x = -1.75;
+      }
+    });
+
+    // Update Ball physics
+    if (ball.holder) {
+      const h = ball.holder;
+      ball.dribblePhase += dt * (Math.hypot(h.vel.x, h.vel.z) > 0.5 ? 11.5 : 6.2);
+      const fwdX = Math.sin(h.rotY);
+      const fwdZ = Math.cos(h.rotY);
+      const sideX = Math.cos(h.rotY);
+      const sideZ = -Math.sin(h.rotY);
+
+      const bounceY = Math.abs(Math.sin(ball.dribblePhase)) * 0.82;
+      if (isChargingShot && h === players[activePlayerIdx]) {
+        ball.pos.set(h.pos.x + fwdX * 0.35, h.pos.y + 1.92, h.pos.z + fwdZ * 0.35);
+      } else {
+        ball.pos.set(
+          h.pos.x + fwdX * 0.42 + sideX * 0.28,
+          h.pos.y + 0.19 + bounceY,
+          h.pos.z + fwdZ * 0.42 + sideZ * 0.28
+        );
+      }
+      ballMesh.rotation.x += dt * 4.5;
+    } else if (ball.inFlight) {
+      const prevY = ball.pos.y;
+      ball.vel.y -= 14.5 * dt;
+      ball.pos.addScaledVector(ball.vel, dt);
+      ballMesh.rotation.x += dt * 11;
+      ballMesh.rotation.z += dt * 5;
+
+      // Floor bounce
+      if (ball.pos.y < BALL_RADIUS) {
+        ball.pos.y = BALL_RADIUS;
+        if (Math.abs(ball.vel.y) > 1.2) {
+          ball.vel.y = -ball.vel.y * 0.68;
+          ball.vel.x *= 0.82;
+          ball.vel.z *= 0.82;
+          if (bounceSoundTimer <= 0) {
+            playSound('bounce');
+            bounceSoundTimer = 0.12;
+          }
+        } else {
+          ball.vel.y = 0;
+          ball.vel.x *= 0.9;
+          ball.vel.z *= 0.9;
+        }
+        ball.passTarget = null;
+      }
+
+      // Hoop / Rim / Backboard collisions & scoring
+      hoops.forEach(hoop => {
+        // Backboard bounce
+        const dxBoard = ball.pos.x - hoop.boardX;
+        if (Math.abs(dxBoard) < BALL_RADIUS + 0.08 &&
+            Math.abs(ball.pos.z) < 0.95 &&
+            ball.pos.y > hoop.y - 0.1 &&
+            ball.pos.y < hoop.y + 1.05) {
+          ball.pos.x = hoop.boardX - Math.sign(hoop.side) * (BALL_RADIUS + 0.09);
+          ball.vel.x = -ball.vel.x * 0.62;
+          playSound('rim');
+        }
+
+        // Check crossing hoop plane downward -> SCORE!
+        const horizDist = Math.hypot(ball.pos.x - hoop.x, ball.pos.z - hoop.z);
+        if (!ball.scoredThisFlight &&
+            prevY >= hoop.y &&
+            ball.pos.y < hoop.y &&
+            ball.vel.y < -0.5 &&
+            horizDist < RIM_RADIUS * 1.15) {
+          ball.scoredThisFlight = true;
+          hoop.netImpulse = 1.0;
+          hoop.netDirX = ball.vel.x * 0.1;
+          hoop.netDirZ = ball.vel.z * 0.1;
+
+          const scoringTeam = hoop.side === 1 ? 'white' : 'black';
+          const pts = ball.isThree ? 3 : 2;
+          if (scoringTeam === 'white') {
+            scoreWhite += pts;
+            if (ball.shotBy && ball.shotBy.id === players[activePlayerIdx].id) {
+              stats.pts += pts;
+            }
+            if (lastPasserId === players[activePlayerIdx].id && lastPassTimer > 0) {
+              stats.ast++;
+            }
+            pendingInboundTeam = 'black';
+          } else {
+            scoreBlack += pts;
+            pendingInboundTeam = 'white';
+          }
+
+          playSound('swish');
+          playSound('score');
+          showToast(ball.isThree ? `${t('toastThree')} +3` : `${t('toastSwish')} +2`);
+          resetTimer = 1.35;
+          ball.vel.x *= 0.25;
+          ball.vel.z *= 0.25;
+          ball.vel.y = -2.2;
+        } else if (!ball.scoredThisFlight &&
+                   Math.abs(ball.pos.y - hoop.y) < BALL_RADIUS + 0.06 &&
+                   horizDist > RIM_RADIUS * 0.78 &&
+                   horizDist < RIM_RADIUS + BALL_RADIUS + 0.05) {
+          // Rim clang bounce
+          const nx = (ball.pos.x - hoop.x) / (horizDist || 1);
+          const nz = (ball.pos.z - hoop.z) / (horizDist || 1);
+          ball.vel.x = nx * 2.4 + (Math.random() - 0.5) * 0.7;
+          ball.vel.z = nz * 2.4 + (Math.random() - 0.5) * 0.7;
+          ball.vel.y = Math.abs(ball.vel.y) * 0.45 + 1.4;
+          ball.wasInShotArc = false;
+          if (bounceSoundTimer <= 0) {
+            playSound('rim');
+            bounceSoundTimer = 0.14;
+          }
+        }
+      });
+
+      // Keep ball inside arena walls
+      if (Math.abs(ball.pos.x) > halfL + 1.5) {
+        ball.pos.x = Math.sign(ball.pos.x) * (halfL + 1.5);
+        ball.vel.x *= -0.6;
+      }
+      if (Math.abs(ball.pos.z) > halfW + 1.5) {
+        ball.pos.z = Math.sign(ball.pos.z) * (halfW + 1.5);
+        ball.vel.z *= -0.6;
+      }
+
+      // Catch / Rebound pickup check
+      if (ball.pickupCooldown <= 0 && !ball.scoredThisFlight && resetTimer <= 0) {
+        for (const p of players) {
+          if (ball.passTarget && p === ball.passTarget) {
+            const dPass = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
+            if (dPass < 0.95 && ball.pos.y < 2.2) {
+              ball.holder = p;
+              ball.inFlight = false;
+              ball.passTarget = null;
+              ball.lastHolderTeam = p.team;
+              if (p.team === 'white') activePlayerIdx = players.indexOf(p);
+              break;
+            }
+          } else {
+            const d = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
+            if (d < 0.72 && ball.pos.y < p.pos.y + 2.15) {
+              if (ball.wasInShotArc && p.team === 'white') {
+                stats.reb++;
+                showToast(t('toastRebound'));
+              }
+              ball.holder = p;
+              ball.inFlight = false;
+              ball.passTarget = null;
+              ball.wasInShotArc = false;
+              if (ball.lastHolderTeam !== p.team) shotClock = 24;
+              ball.lastHolderTeam = p.team;
+              if (p.team === 'white' && p !== players[activePlayerIdx]) {
+                activePlayerIdx = players.indexOf(p);
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // Update animated nets
+    hoops.forEach(hoop => {
+      if (hoop.netImpulse > 0.001) {
+        hoop.netImpulse *= Math.pow(0.08, dt);
+        const posAttr = hoop.netMesh.geometry.attributes.position;
+        const arr = posAttr.array;
+        const base = hoop.netBasePos;
+        const tNow = performance.now() * 0.018;
+        for (let i = 0; i < arr.length; i += 3) {
+          const by = base[i + 1];
+          // Bottom rings ripple more than top rim ring
+          const factor = Math.max(0, (0.27 - by) / 0.54);
+          const wave = Math.sin(tNow + by * 10) * 0.09 * hoop.netImpulse * factor;
+          arr[i] = base[i] * (1 + 0.25 * hoop.netImpulse * factor) + wave;
+          arr[i + 2] = base[i + 2] * (1 + 0.25 * hoop.netImpulse * factor) + wave * 0.6;
+        }
+        posAttr.needsUpdate = true;
+      }
+    });
+
+    ballMesh.position.copy(ball.pos);
+    shadowCircle.position.set(ball.pos.x, 0.015, ball.pos.z);
+    const sScale = Math.max(0.45, 1.1 - ball.pos.y * 0.14);
+    shadowCircle.scale.setScalar(sScale);
+
+    // Smooth camera tracking active player + ball
+    const ap = players[activePlayerIdx];
+    const focusX = ap ? ap.pos.x * 0.65 + ball.pos.x * 0.35 : ball.pos.x;
+    const focusZ = ap ? ap.pos.z * 0.65 + ball.pos.z * 0.35 : ball.pos.z;
+    camTarget.lerp(new THREE.Vector3(focusX, 1.5, focusZ), Math.min(1, dt * 6));
+
+    const camDist = currentMode === 4 ? 13.5 : (currentMode === 1 ? 10.6 : 12.0);
+    const desiredX = focusX + Math.sin(camYawOffset) * camDist;
+    const desiredZ = focusZ + Math.cos(camYawOffset) * camDist;
+    const desiredY = 5.4 + camPitchOffset * 2.2;
+
+    camPos.lerp(new THREE.Vector3(desiredX, Math.max(2.6, Math.min(10.5, desiredY)), desiredZ), Math.min(1, dt * 5.2));
+    camera.position.copy(camPos);
+    camera.lookAt(camTarget);
+
+    updateHUD();
+  }
+
+  /* =========================================================
+     12. EVENT LISTENERS (KEYBOARD, MOUSE, TOUCH, UI)
+  ========================================================= */
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      e.preventDefault();
+    }
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (gameState === 'playing') pauseGame();
+      else if (gameState === 'paused') resumeGame();
+      return;
+    }
+    if (gameState !== 'playing') return;
+    if (e.code === 'Space' && !e.repeat) handleJumpOrBlock();
+    if (e.code === 'KeyQ' && !e.repeat) handlePassOrSwitchButton();
+    if (e.code === 'KeyE' && !e.repeat) beginShotCharge();
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if (e.code === 'KeyE') releaseShotCharge();
+  });
+
+  // Mouse camera drag on canvas
+  const cvEl = renderer.domElement;
+  cvEl.addEventListener('pointerdown', (e) => {
+    if (gameState !== 'playing') return;
+    isDraggingCam = true;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!isDraggingCam || gameState !== 'playing') return;
+    const dx = e.clientX - lastPointerX;
+    const dy = e.clientY - lastPointerY;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    camYawOffset -= dx * 0.0055;
+    camPitchOffset = Math.max(-0.9, Math.min(1.8, camPitchOffset + dy * 0.004));
+  });
+  window.addEventListener('pointerup', () => { isDraggingCam = false; });
+
+  // Virtual Joystick
+  const joyZone = document.getElementById('joystick-zone');
+  const joyKnob = document.getElementById('joystick-knob');
+  let joyPointerId = null;
+
+  function updateJoystick(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) {
+      dx = (dx / d) * maxR;
+      dy = (dy / d) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    touchMove.x = dx / maxR;
+    touchMove.y = dy / maxR;
+  }
+
+  joyZone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joyPointerId = e.pointerId;
+    joyZone.setPointerCapture(e.pointerId);
+    updateJoystick(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    updateJoystick(e.clientX, e.clientY);
+  });
+  const endJoy = (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    joyPointerId = null;
+    touchMove.x = 0;
+    touchMove.y = 0;
+    joyKnob.style.transform = 'translate(0, 0)';
+  };
+  joyZone.addEventListener('pointerup', endJoy);
+  joyZone.addEventListener('pointercancel', endJoy);
+
+  // Touch Action Buttons
+  const bindTouchBtn = (id, onDown, onUp) => {
+    const btn = document.getElementById(id);
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      btn.classList.add('pressed');
+      if (onDown) onDown();
+    });
+    const rel = (e) => {
+      e.preventDefault();
+      btn.classList.remove('pressed');
+      if (onUp) onUp();
+    };
+    btn.addEventListener('pointerup', rel);
+    btn.addEventListener('pointercancel', rel);
+    btn.addEventListener('pointerleave', () => btn.classList.remove('pressed'));
+  };
+
+  bindTouchBtn('t-pass', () => handlePassOrSwitchButton());
+  bindTouchBtn('t-shoot', () => beginShotCharge(), () => releaseShotCharge());
+  bindTouchBtn('t-jump', () => handleJumpOrBlock());
+  bindTouchBtn('t-sprint', () => { touchSprint = true; }, () => { touchSprint = false; });
+
+  // Menu & Modal Buttons
+  document.querySelectorAll('.mode-card').forEach(card => {
+    card.addEventListener('click', () => startGame(Number(card.dataset.mode)));
+  });
+
+  function pauseGame() {
+    if (gameState !== 'playing') return;
+    gameState = 'paused';
+    isChargingShot = false;
+    document.getElementById('pause-screen').classList.remove('hidden');
+    updateTouchVisibility();
+  }
+
+  function resumeGame() {
+    if (gameState !== 'paused') return;
+    gameState = 'playing';
+    document.getElementById('pause-screen').classList.add('hidden');
+    updateTouchVisibility();
+  }
+
+  function goToMainMenu() {
+    gameState = 'menu';
+    isChargingShot = false;
+    document.getElementById('shot-meter-wrap').classList.remove('active');
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('settings-screen').classList.add('hidden');
+    document.getElementById('controls-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+    updateTouchVisibility();
+  }
+
+  let returnToPauseAfterSettings = false;
+  document.getElementById('btn-settings-open').addEventListener('click', () => {
+    returnToPauseAfterSettings = false;
+    document.getElementById('settings-screen').classList.remove('hidden');
+  });
+  document.getElementById('btn-settings-pause').addEventListener('click', () => {
+    returnToPauseAfterSettings = true;
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('settings-screen').classList.remove('hidden');
+  });
+  const closeSettings = () => {
+    document.getElementById('settings-screen').classList.add('hidden');
+    if (returnToPauseAfterSettings && gameState === 'paused') {
+      document.getElementById('pause-screen').classList.remove('hidden');
+    }
+    returnToPauseAfterSettings = false;
+  };
+  document.getElementById('btn-settings-close').addEventListener('click', closeSettings);
+  document.getElementById('btn-settings-done').addEventListener('click', closeSettings);
+
+  document.getElementById('btn-controls-open').addEventListener('click', () => {
+    document.getElementById('controls-screen').classList.remove('hidden');
+  });
+  document.getElementById('btn-controls-close').addEventListener('click', () => {
+    document.getElementById('controls-screen').classList.add('hidden');
+  });
+  document.getElementById('btn-controls-ok').addEventListener('click', () => {
+    document.getElementById('controls-screen').classList.add('hidden');
+  });
+
+  // Quick language cycle
+  document.getElementById('btn-lang-quick').addEventListener('click', () => {
+    const order = ['uz', 'ru', 'en'];
+    const next = order[(order.indexOf(settings.lang) + 1) % order.length];
+    settings.lang = next;
+    saveSettings();
+    applyTranslations();
+  });
+
+  // Settings segmented controls
+  document.querySelectorAll('[data-lang]').forEach(btn => {
+    btn.addEventListener('click', () => { settings.lang = btn.dataset.lang; saveSettings(); applyTranslations(); });
+  });
+  document.querySelectorAll('[data-diff]').forEach(btn => {
+    btn.addEventListener('click', () => { settings.difficulty = btn.dataset.diff; saveSettings(); applyTranslations(); });
+  });
+  document.querySelectorAll('[data-dur]').forEach(btn => {
+    btn.addEventListener('click', () => { settings.duration = Number(btn.dataset.dur); saveSettings(); applyTranslations(); });
+  });
+  document.querySelectorAll('[data-sound]').forEach(btn => {
+    btn.addEventListener('click', () => { settings.sound = btn.dataset.sound === 'on'; saveSettings(); applyTranslations(); });
+  });
+  document.querySelectorAll('[data-touch]').forEach(btn => {
+    btn.addEventListener('click', () => { settings.touchMode = btn.dataset.touch; saveSettings(); applyTranslations(); });
+  });
+
+  document.getElementById('hud-sound-btn').addEventListener('click', () => {
+    settings.sound = !settings.sound;
+    saveSettings();
+    applyTranslations();
+  });
+  document.getElementById('hud-pause-btn').addEventListener('click', pauseGame);
+  document.getElementById('btn-pause-x').addEventListener('click', resumeGame);
+  document.getElementById('btn-resume').addEventListener('click', resumeGame);
+  document.getElementById('btn-restart-pause').addEventListener('click', () => startGame(currentMode));
+  document.getElementById('btn-menu-pause').addEventListener('click', goToMainMenu);
+  document.getElementById('btn-play-again').addEventListener('click', () => startGame(currentMode));
+  document.getElementById('btn-menu-go').addEventListener('click', goToMainMenu);
+
+  // Resize handler
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    updateTouchVisibility();
+  });
+
+  /* =========================================================
+     13. INIT & ANIMATION LOOP
+  ========================================================= */
+  let rafId = null;
+  let lastTime = performance.now();
+
+  function animate(now) {
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    stepSimulation(dt);
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('load', () => {
+    buildArena(3);
+    spawnPlayers(3);
+    applyTranslations();
+    if (rafId) cancelAnimationFrame(rafId);
+    lastTime = performance.now();
+    animate(lastTime);
+  });
+})();
+</script>
+</body>
+</html>
